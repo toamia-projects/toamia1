@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="טועמיה" />
+  <title>טועמיה - כרטיסים, סורק וניהול מוזמנים</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --accent-color: #d97706;
+      --accent-dark: #b45309;
+      --header-bg: #1e293b;
+      --card-bg: #ffffff;
+    }
+
+    body {
+      font-family: 'Heebo', 'Rubik', sans-serif;
+      background-color: var(--bg-page);
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+
+    .accent-btn {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .accent-btn:hover {
+      background-color: var(--accent-dark);
+    }
+
+    .accent-btn:active {
+      transform: scale(0.99);
+    }
+
+    .accent-border {
+      border-color: var(--accent-color);
+    }
+
+    .accent-text {
+      color: var(--accent-color);
+    }
+
+    .app-header-banner {
+      background: linear-gradient(135deg, var(--header-bg) 0%, #0f172a 100%);
+    }
+
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="app-header-banner text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="event-icon-badge" class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-amber-300 text-xl">
+          <i class="ph-bold ph-music-notes"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="header-event-title" class="text-lg sm:text-xl font-extrabold tracking-tight truncate">טועמיה</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-slate-200 font-medium">חדר: main</span>
+          </div>
+          <p id="header-event-subtitle" class="text-xs sm:text-sm text-slate-300 truncate">
+            התוועדות שירים, ניגונים וחמין • <span id="header-price-display">15</span> ₪
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          מסונכרן
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-5 pb-28">
+
+    <!-- ================= ADMIN VIEW ================= -->
+    <section id="view-admin" class="space-y-5">
+
+      <!-- Install / Share Banner -->
+      <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+          פתח את הקישור בדפדפן <strong>Chrome</strong> (אנדרואיד) או <strong>Safari</strong> (אייפון), לחץ על התפריט/שיתוף ובחר <strong>"הוסף למסך הבית"</strong>.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button type="button" id="btn-banner-copy-guest" class="flex-1 accent-btn font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm shadow-sm">
+            <i class="ph-bold ph-link"></i>
+            <span>העתק קישור לאורחים</span>
+          </button>
+          <button type="button" id="btn-banner-open-clean" class="sm:w-auto bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm">
+            <i class="ph-bold ph-arrow-square-out"></i>
+            <span>קישור נקי</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 text-center shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 mb-1">כרטיסים</div>
+          <div id="kpi-total-tickets" class="text-2xl font-extrabold text-slate-900">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 text-center shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 mb-1">נכנסו בפועל</div>
+          <div id="kpi-checked-in" class="text-2xl font-extrabold text-emerald-600">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 text-center shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 mb-1">הכנסות</div>
+          <div id="kpi-revenue" class="text-2xl font-extrabold accent-text">0 ₪</div>
+        </div>
+      </div>
+
+      <!-- Buyers & Links Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-users-three accent-text"></i>
+            <span>רשימת רוכשים וקישורים</span>
+          </h2>
+        </div>
+
+        <!-- Action Buttons Row -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-admin-copy-guest" class="accent-btn text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 shadow-sm">
+            <i class="ph-bold ph-share-network"></i>
+            <span>קישור לאורחים</span>
+          </button>
+
+          <button type="button" id="btn-admin-copy-admin" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5">
+            <i class="ph-bold ph-user-gear"></i>
+            <span>קישור למנהלים</span>
+          </button>
+
+          <button type="button" id="btn-open-customize" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5">
+            <i class="ph-bold ph-palette"></i>
+            <span>עיצוב ופרטי אירוע</span>
+          </button>
+
+          <button type="button" id="btn-open-payment-settings" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl inline-flex items-center gap-1.5">
+            <i class="ph-bold ph-gear"></i>
+            <span>הגדרות תשלום</span>
+          </button>
+
+          <button type="button" id="btn-reset-data" class="text-rose-600 hover:bg-rose-50 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl inline-flex items-center gap-1.5 mr-auto">
+            <i class="ph-bold ph-trash"></i>
+            <span>איפוס נתונים</span>
+          </button>
+        </div>
+
+        <!-- Guest Link Box + Open Guest View Button -->
+        <div class="bg-amber-50/70 border border-amber-200/90 rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <button type="button" id="btn-open-guest-view" class="bg-white hover:bg-amber-50 text-slate-900 border-2 accent-border font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl shrink-0 inline-flex items-center justify-center gap-1.5 shadow-sm">
+            <i class="ph-bold ph-eye"></i>
+            <span>פתח תצוגת אורח</span>
+          </button>
+
+          <div id="guest-link-display" dir="ltr" class="text-xs sm:text-sm font-mono text-slate-700 bg-white/80 px-3 py-2 rounded-lg border border-amber-200/70 truncate text-left flex-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <select id="filter-status" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="all">הכל</option>
+            <option value="checked_in">נכנסו בפועל</option>
+            <option value="pending">טרם נכנסו</option>
+          </select>
+
+          <div class="sm:col-span-2 relative">
+            <i class="ph-bold ph-magnifying-glass text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-buyers" placeholder="חיפוש לפי שם, טלפון או קוד כרטיס" class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-10 pl-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <!-- Buyers List -->
+        <div id="buyers-list-container" class="pt-2 space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCANNER VIEW ================= -->
+    <section id="view-scanner" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-qr-code accent-text"></i>
+            <span>סורק כניסה לאירוע</span>
+          </h2>
+          <button type="button" id="btn-back-to-admin-from-scanner" class="text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 px-3 py-1.5 rounded-lg">
+            חזרה לניהול
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="btn-start-camera" class="accent-btn font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2">
+            <i class="ph-bold ph-camera"></i>
+            <span>הפעל מצלמה</span>
+          </button>
+          <button type="button" id="btn-stop-camera" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2">
+            <i class="ph-bold ph-stop-circle"></i>
+            <span>עצור מצלמה</span>
+          </button>
+        </div>
+
+        <div id="qr-reader" class="w-full max-w-sm mx-auto rounded-xl overflow-hidden border border-slate-200 bg-slate-900 hidden"></div>
+
+        <form id="manual-verify-form" class="pt-2 border-t border-slate-100 space-y-3">
+          <label for="manual-code-input" class="block text-sm font-bold text-slate-700">אימות ידני לפי קוד כרטיס או מספר טלפון</label>
+          <div class="flex gap-2">
+            <input type="text" id="manual-code-input" placeholder="לדוגמה: TZM-101 או 0501234567" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <button type="submit" class="accent-btn font-bold text-sm px-5 py-2.5 rounded-xl">אמת כניסה</button>
+          </div>
+        </form>
+
+        <div id="scan-result-box" class="hidden rounded-xl p-4 border text-sm font-semibold"></div>
+      </div>
+    </section>
+
+    <!-- ================= GUEST VIEW ================= -->
+    <section id="view-guest" class="hidden space-y-5">
+      <!-- Top Bar in Guest Mode -->
+      <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+        <span class="text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-1.5">
+          <i class="ph-bold ph-ticket accent-text"></i>
+          <span>הרשמה ורכישת כרטיס</span>
+        </span>
+        <button type="button" id="btn-exit-guest-view" class="text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg inline-flex items-center gap-1">
+          <i class="ph-bold ph-arrow-right"></i>
+          <span>תצוגת מנהל</span>
+        </button>
+      </div>
+
+      <!-- Event Hero Card -->
+      <div class="app-header-banner text-white rounded-3xl p-5 sm:p-6 shadow-md space-y-4">
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
+              פתוח להרשמה
+            </span>
+            <h2 id="guest-event-title" class="text-2xl sm:text-3xl font-extrabold">כרטיס כניסה לטועמיה</h2>
+            <p id="guest-event-desc" class="text-sm text-slate-200 leading-relaxed max-w-xl">
+              התוועדות שירים, ניגונים וחמין. הזמן כרטיס וקבל ברקוד אישי לסריקה מהירה בכניסה.
+            </p>
+          </div>
+
+          <div class="bg-white/10 border border-white/15 rounded-2xl px-4 py-3 text-center shrink-0">
+            <div class="text-[11px] text-slate-300 font-medium">מחיר</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-amber-300">
+              <span id="guest-ticket-price">15</span>₪
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Registration Form -->
+      <form id="guest-booking-form" class="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-sm space-y-5">
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="ph-bold ph-identification-card accent-text"></i>
+          <span>פרטי הרוכש/ת</span>
+        </h3>
+
+        <div class="space-y-4">
+          <div>
+            <label for="guest-name" class="block text-sm font-bold text-slate-700 mb-1.5">שם מלא *</label>
+            <input type="text" id="guest-name" required placeholder="לדוגמה: ישראל ישראלי" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+
+          <div>
+            <label for="guest-phone" class="block text-sm font-bold text-slate-700 mb-1.5">מספר טלפון נייד *</label>
+            <input type="tel" id="guest-phone" required placeholder="050-0000000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">כמות כרטיסים</label>
+            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5">
+              <button type="button" id="btn-qty-minus" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-lg">
+                -
+              </button>
+              <div class="text-center">
+                <div id="guest-qty-display" class="text-xl font-extrabold text-slate-900">1</div>
+                <div class="text-xs text-slate-500">כרטיסים</div>
+              </div>
+              <button type="button" id="btn-qty-plus" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-lg">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-800">סה"כ לתשלום:</span>
+            <span id="guest-total-price" class="text-2xl font-extrabold accent-text">15 ₪</span>
+          </div>
+
+          <div>
+            <label for="guest-payment-method" class="block text-sm font-bold text-slate-700 mb-1.5">בחר אמצעי תשלום *</label>
+            <select id="guest-payment-method" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <option value="bit">ביט (Bit)</option>
+              <option value="paybox">פייבוקס (PayBox)</option>
+              <option value="cash">מזומן בכניסה</option>
+              <option value="transfer">העברה בנקאית</option>
+            </select>
+          </div>
+
+          <div id="payment-instructions-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-700 space-y-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <button type="submit" class="w-full accent-btn font-extrabold py-3.5 px-6 rounded-2xl text-base shadow-md flex items-center justify-center gap-2">
+          <i class="ph-bold ph-check-circle"></i>
+          <span>הפק כרטיס וברקוד</span>
+        </button>
+      </form>
+
+      <!-- Generated Ticket Result -->
+      <div id="generated-ticket-card" class="hidden bg-white rounded-3xl border-2 accent-border p-5 sm:p-6 shadow-md text-center space-y-4">
+        <div class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700">
+          <i class="ph-bold ph-seal-check"></i>
+          <span>הכרטיס הופק בהצלחה</span>
+        </div>
+        <h4 id="ticket-holder-name" class="text-xl font-extrabold text-slate-900"></h4>
+        <p id="ticket-meta-info" class="text-sm text-slate-600"></p>
+        <div id="qrcode-container" class="flex justify-center py-2"></div>
+        <div id="ticket-code-badge" dir="ltr" class="inline-block font-mono text-sm font-bold bg-slate-100 text-slate-800 px-4 py-1.5 rounded-xl"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30">
+    <div class="max-w-3xl mx-auto grid grid-cols-3">
+      <button type="button" id="nav-ticket" class="py-3 px-2 flex flex-col items-center justify-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-900">
+        <i class="ph-bold ph-ticket text-xl"></i>
+        <span>כרטיס וברקוד</span>
+      </button>
+
+      <button type="button" id="nav-scanner" class="py-3 px-2 flex flex-col items-center justify-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-900">
+        <i class="ph-bold ph-squares-four text-xl"></i>
+        <span>סורק כניסה</span>
+      </button>
+
+      <button type="button" id="nav-admin" class="py-3 px-2 flex flex-col items-center justify-center gap-1 text-xs font-bold accent-text bg-amber-50/60">
+        <i class="ph-bold ph-list-checks text-xl"></i>
+        <span>ניהול מוזמנים</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= CUSTOMIZE & EVENT DETAILS MODAL ================= -->
+  <div id="customize-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="ph-bold ph-palette accent-text"></i>
+          <span>עיצוב ופרטי האירוע</span>
+        </h3>
+        <button type="button" id="close-customize-modal" class="text-slate-400 hover:text-slate-700 text-xl">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="customize-form" class="space-y-3.5">
+        <div>
+          <label for="cfg-event-name" class="block text-xs font-bold text-slate-700 mb-1">שם האירוע / הכותרת</label>
+          <input type="text" id="cfg-event-name" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <div>
+          <label for="cfg-event-subtitle" class="block text-xs font-bold text-slate-700 mb-1">כותרת משנה קצרה (מופיעה בראש המסך)</label>
+          <input type="text" id="cfg-event-subtitle" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <div>
+          <label for="cfg-event-desc" class="block text-xs font-bold text-slate-700 mb-1">תיאור האירוע בתצוגת אורח</label>
+          <textarea id="cfg-event-desc" rows="2" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="cfg-ticket-price" class="block text-xs font-bold text-slate-700 mb-1">מחיר כרטיס (₪)</label>
+            <input type="number" id="cfg-ticket-price" min="0" step="1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          </div>
+
+          <div>
+            <label for="cfg-accent-color" class="block text-xs font-bold text-slate-700 mb-1">צבע הדגשה (כפתורים ומחיר)</label>
+            <input type="color" id="cfg-accent-color" class="w-full h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1 cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="cfg-header-bg" class="block text-xs font-bold text-slate-700 mb-1">צבע כותרת עליונה</label>
+            <input type="color" id="cfg-header-bg" class="w-full h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1 cursor-pointer" />
+          </div>
+
+          <div>
+            <label for="cfg-page-bg" class="block text-xs font-bold text-slate-700 mb-1">צבע רקע המסך</label>
+            <input type="color" id="cfg-page-bg" class="w-full h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1 cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="btn-reset-defaults" class="text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 px-3 py-2.5 rounded-xl">
+            שחזר ברירת מחדל
+          </button>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-copy-config-snippet" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl inline-flex items-center gap-1.5">
+              <i class="ph-bold ph-copy"></i>
+              <span>העתק קוד הגדרות ל-GitHub</span>
+            </button>
+
+            <button type="submit" class="accent-btn text-sm font-extrabold px-5 py-2.5 rounded-xl">
+              שמור שינויים
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= PAYMENT SETTINGS MODAL ================= -->
+  <div id="payment-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="ph-bold ph-gear accent-text"></i>
+          <span>הגדרות תשלום</span>
+        </h3>
+        <button type="button" id="close-payment-modal" class="text-slate-400 hover:text-slate-700 text-xl">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="payment-form" class="space-y-3.5">
+        <div>
+          <label for="cfg-payment-phone" class="block text-xs font-bold text-slate-700 mb-1">מספר טלפון לביט / פייבוקס</label>
+          <input type="text" id="cfg-payment-phone" placeholder="050-0000000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <div>
+          <label for="cfg-payment-note" class="block text-xs font-bold text-slate-700 mb-1">הנחיות תשלום נוספות לאורחים</label>
+          <textarea id="cfg-payment-note" rows="2" placeholder="לדוגמה: נא לציין בהערה את שם הרוכש" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="submit" class="accent-btn text-sm font-extrabold px-5 py-2.5 rounded-xl">שמור הגדרות</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DEFAULT CONFIGURATION (Can also be updated via the UI or pasted here)
+    // =========================================================================
+    const DEFAULT_CONFIG = {
+      eventName: "טועמיה",
+      eventSubtitle: "התוועדות שירים, ניגונים וחמין",
+      eventDescription: "התוועדות שירים, ניגונים וחמין. הזמן כרטיס וקבל ברקוד אישי לסריקה מהירה בכניסה.",
+      ticketPrice: 15,
+      accentColor: "#d97706",
+      headerBg: "#1e293b",
+      pageBg: "#f8fafc",
+      paymentPhone: "050-0000000",
+      paymentNote: "נא לציין בהערה את שם הרוכש."
+    };
+
+    const STORAGE_KEYS = {
+      CONFIG: "toamia_event_config_v1",
+      TICKETS: "toamia_tickets_v1"
+    };
+
+    let config = loadConfig();
+    let tickets = loadTickets();
+    let guestQty = 1;
+    let html5QrCodeScanner = null;
+
+    function loadConfig() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.CONFIG);
+        return saved ? { ...DEFAULT_CONFIG, ...JSON.parse(saved) } : { ...DEFAULT_CONFIG };
+      } catch (e) {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function saveConfig() {
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(config));
+    }
+
+    function loadTickets() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.TICKETS);
+        return saved ? JSON.parse(saved) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveTickets() {
+      localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(tickets));
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colors = {
+        info: "bg-slate-900 text-white border-slate-700",
+        success: "bg-emerald-700 text-white border-emerald-500",
+        error: "bg-rose-700 text-white border-rose-500"
+      };
+      toast.className = `${colors[type] || colors.info} border px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-bold text-center`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 2800);
+    }
+
+    function getCleanBaseUrl() {
+      return `${window.location.origin}${window.location.pathname}`;
+    }
+
+    function getGuestShareUrl() {
+      const base = getCleanBaseUrl();
+      const sep = base.includes("?") ? "&" : "?";
+      return `${base}${sep}view=guest`;
+    }
+
+    function getAdminShareUrl() {
+      return getCleanBaseUrl();
+    }
+
+    function darkenHex(hex, percent = 14) {
+      const clean = hex.replace("#", "");
+      if (clean.length !== 6) return "#b45309";
+      const num = parseInt(clean, 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.max(0, (num >> 16) - amt);
+      const G = Math.max(0, ((num >> 8) & 0x00ff) - amt);
+      const B = Math.max(0, (num & 0x0000ff) - amt);
+      return "#" + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+    }
+
+    function applyConfigToUI() {
+      const price = Number(config.ticketPrice) || 0;
+
+      document.documentElement.style.setProperty("--accent-color", config.accentColor || "#d97706");
+      document.documentElement.style.setProperty("--accent-dark", darkenHex(config.accentColor || "#d97706", 15));
+      document.documentElement.style.setProperty("--header-bg", config.headerBg || "#1e293b");
+      document.documentElement.style.setProperty("--bg-page", config.pageBg || "#f8fafc");
+
+      document.title = `${config.eventName} - כרטיסים, סורק וניהול מוזמנים`;
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute("content", config.eventName);
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", config.headerBg || "#0f172a");
+
+      document.getElementById("header-event-title").textContent = config.eventName;
+      document.getElementById("header-event-subtitle").innerHTML = `${config.eventSubtitle} • <span id="header-price-display">${price}</span> ₪`;
+
+      document.getElementById("guest-event-title").textContent = `כרטיס כניסה ל${config.eventName}`;
+      document.getElementById("guest-event-desc").textContent = config.eventDescription;
+      document.getElementById("guest-ticket-price").textContent = price;
+
+      const guestUrl = getGuestShareUrl();
+      document.getElementById("guest-link-display").textContent = guestUrl;
+
+      updateGuestTotalDisplay();
+      updatePaymentInstructionsBox();
+      renderAdminStatsAndList();
+    }
+
+    function updateGuestTotalDisplay() {
+      const price = Number(config.ticketPrice) || 0;
+      document.getElementById("guest-qty-display").textContent = guestQty;
+      document.getElementById("guest-total-price").textContent = `${guestQty * price} ₪`;
+    }
+
+    function updatePaymentInstructionsBox() {
+      const method = document.getElementById("guest-payment-method").value;
+      const box = document.getElementById("payment-instructions-box");
+      const total = guestQty * (Number(config.ticketPrice) || 0);
+      const phoneText = config.paymentPhone ? `מספר לתשלום: <strong>${config.paymentPhone}</strong>` : "";
+      const noteText = config.paymentNote ? `<div class="text-slate-500">${config.paymentNote}</div>` : "";
+
+      if (method === "bit" || method === "paybox") {
+        const label = method === "bit" ? "ביט" : "פייבוקס";
+        box.innerHTML = `<div>העבר <strong>${total} ₪</strong> ב${label}${phoneText ? ` • ${phoneText}` : ""}.</div>${noteText}`;
+      } else if (method === "cash") {
+        box.innerHTML = `<div>תשלום <strong>${total} ₪</strong> במזומן בעת ההגעה לכניסה.</div>${noteText}`;
+      } else {
+        box.innerHTML = `<div>העברה בנקאית על סך <strong>${total} ₪</strong>${phoneText ? ` • ${phoneText}` : ""}.</div>${noteText}`;
+      }
+    }
+
+    function renderAdminStatsAndList() {
+      const totalTickets = tickets.reduce((sum, t) => sum + (Number(t.qty) || 1), 0);
+      const checkedInTickets = tickets.filter((t) => t.checkedIn).reduce((sum, t) => sum + (Number(t.qty) || 1), 0);
+      const revenue = tickets.reduce((sum, t) => sum + (Number(t.total) || 0), 0);
+
+      document.getElementById("kpi-total-tickets").textContent = totalTickets;
+      document.getElementById("kpi-checked-in").textContent = checkedInTickets;
+      document.getElementById("kpi-revenue").textContent = `${revenue} ₪`;
+
+      const filterStatus = document.getElementById("filter-status").value;
+      const searchQuery = document.getElementById("search-buyers").value.trim().toLowerCase();
+
+      const filtered = tickets.filter((t) => {
+        if (filterStatus === "checked_in" && !t.checkedIn) return false;
+        if (filterStatus === "pending" && t.checkedIn) return false;
+        if (searchQuery) {
+          const hay = `${t.name} ${t.phone} ${t.code}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById("buyers-list-container");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-sm text-slate-400 py-6">עדיין לא נרכשו כרטיסים לחדר זה.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map(
+          (t) => `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/70">
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(t.name)} <span class="text-xs font-normal text-slate-500">(${t.qty} כרטיסים • ${t.total} ₪)</span></div>
+              <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(t.phone)} • <span class="font-mono">${escapeHtml(t.code)}</span></div>
+            </div>
+            <button type="button" onclick="toggleCheckIn('${t.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${
+              t.checkedIn
+                ? "bg-emerald-100 text-emerald-700 border border-emerald-300"
+                : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+            }">
+              ${t.checkedIn ? "נכנס ✓" : "סמן כניסה"}
+            </button>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toggleCheckIn(id) {
+      const idx = tickets.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      tickets[idx].checkedIn = !tickets[idx].checkedIn;
+      saveTickets();
+      renderAdminStatsAndList();
+      showToast(tickets[idx].checkedIn ? "סומנה כניסה לרוכש" : "סימון הכניסה בוטל", "success");
+    }
+
+    function copyText(text, msg = "הקישור הועתק!") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg, "success")).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(msg, "success");
+    }
+
+    function setActiveView(viewName) {
+      const views = {
+        admin: document.getElementById("view-admin"),
+        scanner: document.getElementById("view-scanner"),
+        guest: document.getElementById("view-guest")
+      };
+
+      Object.keys(views).forEach((k) => {
+        views[k].classList.toggle("hidden", k !== viewName);
+      });
+
+      if (viewName !== "scanner") {
+        stopScannerCamera();
+      }
+
+      const navTicket = document.getElementById("nav-ticket");
+      const navScanner = document.getElementById("nav-scanner");
+      const navAdmin = document.getElementById("nav-admin");
+
+      [navTicket, navScanner, navAdmin].forEach((btn) => {
+        btn.classList.remove("accent-text", "bg-amber-50/60");
+        btn.classList.add("text-slate-500");
+      });
+
+      if (viewName === "guest") {
+        navTicket.classList.remove("text-slate-500");
+        navTicket.classList.add("accent-text", "bg-amber-50/60");
+      } else if (viewName === "scanner") {
+        navScanner.classList.remove("text-slate-500");
+        navScanner.classList.add("accent-text", "bg-amber-50/60");
+      } else {
+        navAdmin.classList.remove("text-slate-500");
+        navAdmin.classList.add("accent-text", "bg-amber-50/60");
+      }
+    }
+
+    // Event Listeners - Share & Guest View
+    document.getElementById("btn-banner-copy-guest").addEventListener("click", () => copyText(getGuestShareUrl(), "קישור לאורחים הועתק!"));
+    document.getElementById("btn-admin-copy-guest").addEventListener("click", () => copyText(getGuestShareUrl(), "קישור לאורחים הועתק!"));
+    document.getElementById("btn-admin-copy-admin").addEventListener("click", () => copyText(getAdminShareUrl(), "קישור למנהלים הועתק!"));
+    document.getElementById("btn-banner-open-clean").addEventListener("click", () => {
+      window.open(getGuestShareUrl(), "_blank", "noopener,noreferrer");
+    });
+    document.getElementById("btn-open-guest-view").addEventListener("click", () => setActiveView("guest"));
+    document.getElementById("btn-exit-guest-view").addEventListener("click", () => setActiveView("admin"));
+
+    // Bottom Nav
+    document.getElementById("nav-ticket").addEventListener("click", () => setActiveView("guest"));
+    document.getElementById("nav-scanner").addEventListener("click", () => setActiveView("scanner"));
+    document.getElementById("nav-admin").addEventListener("click", () => setActiveView("admin"));
+    document.getElementById("btn-back-to-admin-from-scanner").addEventListener("click", () => setActiveView("admin"));
+
+    // Filters & Reset
+    document.getElementById("filter-status").addEventListener("change", renderAdminStatsAndList);
+    document.getElementById("search-buyers").addEventListener("input", renderAdminStatsAndList);
+    document.getElementById("btn-reset-data").addEventListener("click", () => {
+      if (!confirm("לאפס את כל רשימת הרוכשים והנתונים?")) return;
+      tickets = [];
+      saveTickets();
+      renderAdminStatsAndList();
+      showToast("הנתונים אופסו", "info");
+    });
+
+    // Guest Booking Form
+    document.getElementById("btn-qty-minus").addEventListener("click", () => {
+      if (guestQty > 1) {
+        guestQty--;
+        updateGuestTotalDisplay();
+        updatePaymentInstructionsBox();
+      }
+    });
+    document.getElementById("btn-qty-plus").addEventListener("click", () => {
+      guestQty++;
+      updateGuestTotalDisplay();
+      updatePaymentInstructionsBox();
+    });
+    document.getElementById("guest-payment-method").addEventListener("change", updatePaymentInstructionsBox);
+
+    document.getElementById("guest-booking-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("guest-name").value.trim();
+      const phone = document.getElementById("guest-phone").value.trim();
+      const method = document.getElementById("guest-payment-method").value;
+      const price = Number(config.ticketPrice) || 0;
+      const total = guestQty * price;
+      const code = "TZM-" + Math.floor(1000 + Math.random() * 9000);
+
+      const newTicket = {
+        id: String(Date.now()),
+        name,
+        phone,
+        qty: guestQty,
+        total,
+        method,
+        code,
+        checkedIn: false
+      };
+
+      tickets.unshift(newTicket);
+      saveTickets();
+      renderAdminStatsAndList();
+
+      const card = document.getElementById("generated-ticket-card");
+      card.classList.remove("hidden");
+      document.getElementById("ticket-holder-name").textContent = name;
+      document.getElementById("ticket-meta-info").textContent = `${guestQty} כרטיסים • סה"כ ${total} ₪ • טלפון: ${phone}`;
+      document.getElementById("ticket-code-badge").textContent = code;
+
+      const qrBox = document.getElementById("qrcode-container");
+      qrBox.innerHTML = "";
+      new QRCode(qrBox, {
+        text: code,
+        width: 156,
+        height: 156
+      });
+
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      showToast("הכרטיס והברקוד הופקו בהצלחה!", "success");
+    });
+
+    // Scanner Camera & Manual Verification
+    function showScanResult(ok, text) {
+      const box = document.getElementById("scan-result-box");
+      box.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-800", "bg-rose-50", "border-rose-300", "text-rose-800");
+      if (ok) {
+        box.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-800");
+      } else {
+        box.classList.add("bg-rose-50", "border-rose-300", "text-rose-800");
+      }
+      box.textContent = text;
+    }
+
+    function verifyTicketCode(rawInput) {
+      const query = String(rawInput || "").trim().toLowerCase();
+      if (!query) return;
+      const found = tickets.find(
+        (t) => t.code.toLowerCase() === query || t.phone.replace(/\D/g, "") === query.replace(/\D/g, "")
+      );
+      if (!found) {
+        showScanResult(false, `לא נמצא כרטיס תואם עבור: ${rawInput}`);
+        return;
+      }
+      found.checkedIn = true;
+      saveTickets();
+      renderAdminStatsAndList();
+      showScanResult(true, `אומתה כניסה עבור ${found.name} (${found.qty} כרטיסים • קוד ${found.code})`);
+    }
+
+    document.getElementById("manual-verify-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("manual-code-input");
+      verifyTicketCode(input.value);
+      input.value = "";
+    });
+
+    async function startScannerCamera() {
+      const readerEl = document.getElementById("qr-reader");
+      readerEl.classList.remove("hidden");
+      document.getElementById("btn-start-camera").classList.add("hidden");
+      document.getElementById("btn-stop-camera").classList.remove("hidden");
+
+      if (!html5QrCodeScanner) {
+        html5QrCodeScanner = new Html5Qrcode("qr-reader");
+      }
+      try {
+        await html5QrCodeScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            verifyTicketCode(decodedText);
+          },
+          () => {}
+        );
+      } catch (err) {
+        showScanResult(false, "לא ניתן להפעיל מצלמה. ניתן לאמת כרטיס ידנית למטה.");
+      }
+    }
+
+    async function stopScannerCamera() {
+      document.getElementById("btn-stop-camera").classList.add("hidden");
+      document.getElementById("btn-start-camera").classList.remove("hidden");
+      document.getElementById("qr-reader").classList.add("hidden");
+      if (html5QrCodeScanner && html5QrCodeScanner.isScanning) {
+        try {
+          await html5QrCodeScanner.stop();
+        } catch (e) {}
+      }
+    }
+
+    document.getElementById("btn-start-camera").addEventListener("click", startScannerCamera);
+    document.getElementById("btn-stop-camera").addEventListener("click", stopScannerCamera);
+
+    // Customize Modal Logic
+    const customizeModal = document.getElementById("customize-modal");
+    document.getElementById("btn-open-customize").addEventListener("click", () => {
+      document.getElementById("cfg-event-name").value = config.eventName;
+      document.getElementById("cfg-event-subtitle").value = config.eventSubtitle;
+      document.getElementById("cfg-event-desc").value = config.eventDescription;
+      document.getElementById("cfg-ticket-price").value = config.ticketPrice;
+      document.getElementById("cfg-accent-color").value = config.accentColor;
+      document.getElementById("cfg-header-bg").value = config.headerBg;
+      document.getElementById("cfg-page-bg").value = config.pageBg;
+      customizeModal.classList.remove("hidden");
+    });
+
+    document.getElementById("close-customize-modal").addEventListener("click", () => {
+      customizeModal.classList.add("hidden");
+    });
+
+    document.getElementById("customize-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      config.eventName = document.getElementById("cfg-event-name").value.trim() || DEFAULT_CONFIG.eventName;
+      config.eventSubtitle = document.getElementById("cfg-event-subtitle").value.trim() || DEFAULT_CONFIG.eventSubtitle;
+      config.eventDescription = document.getElementById("cfg-event-desc").value.trim() || DEFAULT_CONFIG.eventDescription;
+      config.ticketPrice = Math.max(0, Number(document.getElementById("cfg-ticket-price").value) || 0);
+      config.accentColor = document.getElementById("cfg-accent-color").value || DEFAULT_CONFIG.accentColor;
+      config.headerBg = document.getElementById("cfg-header-bg").value || DEFAULT_CONFIG.headerBg;
+      config.pageBg = document.getElementById("cfg-page-bg").value || DEFAULT_CONFIG.pageBg;
+
+      saveConfig();
+      applyConfigToUI();
+      customizeModal.classList.add("hidden");
+      showToast("העיצוב ופרטי האירוע נשמרו!", "success");
+    });
+
+    document.getElementById("btn-reset-defaults").addEventListener("click", () => {
+      config = { ...DEFAULT_CONFIG };
+      saveConfig();
+      applyConfigToUI();
+      customizeModal.classList.add("hidden");
+      showToast("שוחזרו הגדרות ברירת המחדל", "info");
+    });
+
+    document.getElementById("btn-copy-config-snippet").addEventListener("click", () => {
+      const snippet = `const DEFAULT_CONFIG = ${JSON.stringify(
+        {
+          eventName: document.getElementById("cfg-event-name").value.trim() || config.eventName,
+          eventSubtitle: document.getElementById("cfg-event-subtitle").value.trim() || config.eventSubtitle,
+          eventDescription: document.getElementById("cfg-event-desc").value.trim() || config.eventDescription,
+          ticketPrice: Math.max(0, Number(document.getElementById("cfg-ticket-price").value) || 0),
+          accentColor: document.getElementById("cfg-accent-color").value || config.accentColor,
+          headerBg: document.getElementById("cfg-header-bg").value || config.headerBg,
+          pageBg: document.getElementById("cfg-page-bg").value || config.pageBg,
+          paymentPhone: config.paymentPhone,
+          paymentNote: config.paymentNote
+        },
+        null,
+        2
+      )};`;
+      copyText(snippet, "קוד ההגדרות הועתק להדבקה ב-index.html!");
+    });
+
+    // Payment Settings Modal Logic
+    const paymentModal = document.getElementById("payment-modal");
+    document.getElementById("btn-open-payment-settings").addEventListener("click", () => {
+      document.getElementById("cfg-payment-phone").value = config.paymentPhone || "";
+      document.getElementById("cfg-payment-note").value = config.paymentNote || "";
+      paymentModal.classList.remove("hidden");
+    });
+
+    document.getElementById("close-payment-modal").addEventListener("click", () => {
+      paymentModal.classList.add("hidden");
+    });
+
+    document.getElementById("payment-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      config.paymentPhone = document.getElementById("cfg-payment-phone").value.trim();
+      config.paymentNote = document.getElementById("cfg-payment-note").value.trim();
+      saveConfig();
+      updatePaymentInstructionsBox();
+      paymentModal.classList.add("hidden");
+      showToast("הגדרות התשלום נשמרו!", "success");
+    });
+
+    // Init
+    (function initApp() {
+      applyConfigToUI();
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("view") === "guest") {
+        setActiveView("guest");
+      } else {
+        setActiveView("admin");
+      }
+    })();
+  </script>
+</body>
+</html>
